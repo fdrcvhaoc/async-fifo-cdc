@@ -1,0 +1,12 @@
+# Vivado build & simulation artifacts
+*.cache/
+*.hw/
+*.ip_user_files/
+*.runs/
+*.sim/
+*.gen/
+*.srcs/
+*.jou
+*.log
+*.str
+.Xil/
