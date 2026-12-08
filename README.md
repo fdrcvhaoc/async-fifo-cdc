@@ -39,3 +39,39 @@ Verified in Vivado XSim using a SystemVerilog scoreboard (`ref_queue[$]`) across
 | Resource Utilization | Post-Route Floorplan (`X0Y0`) |
 | :---: | :---: |
 | ![Utilization](docs/utilization_post_implementation.png) | ![Device Floorplan](docs/device_post_implementation.png) |
+
+---
+
+## ASIC RTL-to-GDSII Implementation (SkyWater 130nm)
+
+To take the design from FPGA prototyping to physical silicon signoff, the parameterized 8-bit × 16-word Asynchronous FIFO was implemented through a complete 42-stage RTL-to-GDSII flow using **OpenLane / OpenROAD** on the **SkyWater 130nm (`sky130A`) PDK** (`sky130_fd_sc_hd` standard cell library).
+
+### Physical Layout (GDSII)
+
+![SkyWater 130nm GDSII Layout](docs/sky130_gds_layout.png)
+
+* **Die Footprint:** `160 × 160 µm` (25,600 µm² total die area)
+* **Clock Domains:** Dual asynchronous clocks — `wclk` at **100 MHz** (`10.0 ns`) and `rclk` at **76.9 MHz** (`13.0 ns`) with `set_clock_groups -asynchronous` CDC constraints
+* **Physical Flow Highlights:** Multi-corner Static Timing Analysis (STA), independent Clock Tree Synthesis (CTS) for `wclk` and `rclk`, 5-layer metal routing (`met1`–`met5`) with `VPWR`/`VGND` power distribution grid, and parasitic RC extraction
+* **Signoff Verification:** **0 Magic DRC** violations, **0 Netgen LVS** mismatches, **0 ERC** errors, and **0 setup/hold violations** across corners (see `asic/reports/manufacturability.rpt`)
+
+---
+
+## FPGA vs. ASIC Implementation Comparison
+
+| Metric / Parameter | FPGA Implementation | ASIC Implementation |
+| :--- | :--- | :--- |
+| **Target Technology** | Xilinx Artix-7 | SkyWater 130nm CMOS (`sky130A`) |
+| **EDA Toolchain** | Xilinx Vivado | OpenLane / OpenROAD / Yosys / Magic / Netgen |
+| **Write Clock (`wclk`)** | 100 MHz (`10.0 ns`) | 100 MHz (`10.0 ns`) |
+| **Read Clock (`rclk`)** | 76.9 MHz (`13.0 ns`) | 76.9 MHz (`13.0 ns`) |
+| **CDC Synchronization** | Gray-code pointers + 2-FF synchronizers (`ASYNC_REG`) | Gray-code pointers + 2-FF synchronizers (`sky130_fd_sc_hd`) |
+| **Physical Footprint** | Configurable Logic Blocks (LUTs / FFs) | `160 × 160 µm` dedicated silicon die (`asic/gds/async_fifo.gds`) |
+| **Clock Distribution** | Dedicated FPGA global clock buffers (`BUFG`) | Synthesized dual clock trees (CTS) |
+| **Signoff & Verification** | Post-route STA & Bitstream generation | Post-RCX STA, Magic DRC (0 errors), Netgen LVS (0 mismatches) |
+
+### ASIC Repository Artifacts (`asic/`)
+
+* `asic/config/` — OpenLane floorplan/flow configuration (`config.json`) and dual-clock timing constraints (`base.sdc`)
+* `asic/gds/` — Final signoff layout (`async_fifo.gds`) and routed DEF (`async_fifo.def`)
+* `asic/reports/` — Post-extraction STA timing/power/skew reports (`31-rcx_sta.*.rpt`), physical signoff summary (`manufacturability.rpt`), and full flow metrics (`metrics.csv`)
